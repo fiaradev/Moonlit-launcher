@@ -9133,17 +9133,6 @@ impl Game<'_> {
             .filter_map(|(id, uuid)| Some((*id as u32, r.level_player_name(*id, uuid)?.to_owned())))
             .collect()
     }
-    /// One remote player's name for entity-render work. This avoids rebuilding
-    /// the full player-name list for every model while a player is in the
-    /// frame, which otherwise allocates and searches O(players) data per player.
-    pub(super) fn remote_player_name(&self, id: u32) -> Option<&str> {
-        let r = self.remote.as_ref()?;
-        let uuid = r.level_players.get(&(id as i32))?;
-        if *uuid == r.profile {
-            return None;
-        }
-        r.level_player_name(id as i32, uuid)
-    }
     /// `ClientClockManager.tick`: the clock moves on by the game time that
     /// passed since its last tick, at its rate. A game time the server sets
     /// forward (its sync every second) moves the clock with it.
