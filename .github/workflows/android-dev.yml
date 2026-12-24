@@ -1,5 +1,5 @@
 name: Android dev APKs
-run-name: Android dev · ${{ github.sha }}
+run-name: Android dev (fast) · ${{ github.sha }}
 
 on:
   push:
@@ -125,11 +125,11 @@ jobs:
           python3 -m unittest discover -s tests -p 'test_android_release_audit.py'
       - name: Prepare private engine inputs from official downloads
         run: python3 tools/android_prepare.py --java-home "$JAVA_HOME"
-      - name: Build optimized public dev APK
+      - name: Build optimized public dev APK (fast profile)
         env:
           ABI: ${{ matrix.abi }}
         run: |
-          python3 tools/android_build.py --abi "$ABI" --public --profile release \
+          python3 tools/android_build.py --abi "$ABI" --public --profile fast \
             --sdk "$ANDROID_HOME" --java-home "${JAVA_HOME_17_X64:-$JAVA_HOME}" --gradle "$(command -v gradle)" \
             --ndk-version 28.2.13676358 --build-tools-version 35.0.0 \
             --dev-build "${GITHUB_RUN_NUMBER}.${GITHUB_SHA:0:12}" \
@@ -150,11 +150,11 @@ jobs:
           (out / 'SHA256SUMS.txt').write_text(f'{hashlib.sha256(apk.read_bytes()).hexdigest()}  {name}\n')
           for source, dest in [('LICENSE', 'LICENSE.txt'), ('THIRD_PARTY_NOTICES.md', 'THIRD_PARTY_NOTICES.md')]:
               shutil.copyfile(source, out / dest)
-          (out / 'BUILD.json').write_text(json.dumps({'commit': sha, 'abi': abi, 'profile': 'release',
+          (out / 'BUILD.json').write_text(json.dumps({'commit': sha, 'abi': abi, 'profile': 'fast',
               'package': 'dev.horizon.android.dev', 'experimental': True,
               'run': f'https://github.com/{os.environ["GITHUB_REPOSITORY"]}/actions/runs/{os.environ["GITHUB_RUN_ID"]}'}, indent=2) + '\n')
           with open(os.environ['GITHUB_STEP_SUMMARY'], 'a') as summary:
-              summary.write(f'### Dev APK: {abi}\n\nCommit: `{sha}`. Optimized release profile; experimental build.\n\n'
+              summary.write(f'### Dev APK: {abi}\n\nCommit: `{sha}`. Optimized fast profile (no ThinLTO); experimental build.\n\n'
                   'Download the APK artifact below. Installs separately from the stable app. '
                   'Existing worlds/accounts are not copied automatically.\n')
           PY
