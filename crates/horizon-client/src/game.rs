@@ -191,6 +191,7 @@ mod mod_render;
 mod mods;
 mod mount_menu;
 mod mounts;
+mod moonlit_ui;
 mod moved_extras;
 mod moving_pistons;
 mod music;
@@ -802,6 +803,8 @@ enum Screen {
     /// A `ui` mod's own screen, or its settings page from Options > Mods
     /// (game/mods.rs).
     Mod,
+    /// Moonlit Client's in-game menu, opened with K (game/moonlit_ui.rs).
+    MoonlitMenu,
     /// DebugOptionsScreen, F3+F6 (game/debug_options.rs).
     DebugOptions,
 }
@@ -831,6 +834,7 @@ impl Screen {
             Screen::Win => "win",
             Screen::DebugOptions => "debug_options",
             Screen::Mod => "mod",
+            Screen::MoonlitMenu => "moonlit_menu",
         }
     }
 }
@@ -2238,6 +2242,7 @@ struct Game<'a> {
     left: bool,
     right: bool,
     cursor: (f32, f32),
+    moonlit_menu_tab: usize,
     /// The cursor icon the window shows (`widgets::take_cursor` each frame).
     cursor_icon: horizon_client::widgets::Cursor,
     captured: bool,
@@ -8459,6 +8464,7 @@ impl Game<'_> {
             }
             Screen::Chat => self.draw_chat_screen(&mut batch),
             Screen::Mod => self.draw_mod_screen(&mut batch),
+            Screen::MoonlitMenu => self.draw_moonlit_menu(&mut batch),
             Screen::Playing | Screen::Options | Screen::Win => {}
         }
         self.fire_screen_render_post(&mut batch);
@@ -15836,7 +15842,10 @@ impl Game<'_> {
             || self.remote_loading();
         let blurred = loading
             || self.title.as_ref().is_some_and(|t| {
-                matches!(self.screen, Screen::Options | Screen::Mod | Screen::Win)
+                matches!(
+                    self.screen,
+                    Screen::Options | Screen::Mod | Screen::MoonlitMenu | Screen::Win
+                )
                     || !matches!(t.mode, horizon_client::title::Mode::Main)
             })
             || (self.title.is_none()
@@ -15898,6 +15907,20 @@ impl Game<'_> {
         if self.screen == Screen::Mod && self.mod_screen_key(key) {
             return Ok(());
         }
+        if key == KeyCode::KeyK {
+            match self.screen {
+                Screen::Playing if self.title.is_none() => {
+                    self.screen = Screen::MoonlitMenu;
+                    self.capture(false);
+                    return Ok(());
+                }
+                Screen::MoonlitMenu => {
+                    self.close_moonlit_menu();
+                    return Ok(());
+                }
+                _ => {}
+            }
+        }
         if self.sort_key_press(key) || self.hdr_key_press(key) {
             return Ok(());
         }
@@ -15907,6 +15930,7 @@ impl Game<'_> {
         match key {
             KeyCode::Escape => match self.screen {
                 Screen::Options => self.options_key(KeyCode::Escape, None)?,
+                Screen::MoonlitMenu => self.close_moonlit_menu(),
                 Screen::Playing => {
                     self.pause_focus = None;
                     self.screen = Screen::Paused;
@@ -18032,6 +18056,7 @@ impl Game<'_> {
                         }
                         Screen::Stats if button == MouseButton::Left => self.stats_release(),
                         Screen::Mod if pressed => self.mod_screen_click(button),
+                        Screen::MoonlitMenu if pressed => self.moonlit_menu_click(button),
                         _ => {}
                     }
                 }
@@ -18297,6 +18322,14 @@ impl Game<'_> {
                     };
                     self.mod_key(key, event.state == ElementState::Pressed, event.repeat);
                     self.native_key_event(key, event.state == ElementState::Pressed, event.repeat);
+                    if event.state == ElementState::Pressed
+                        && !event.repeat
+                        && key == KeyCode::KeyK
+                        && matches!(self.screen, Screen::Playing | Screen::MoonlitMenu)
+                    {
+                        self.key_pressed(key)?;
+                        return Ok(());
+                    }
                     // Screen.keyPressed sees the physical key, repeats included.
                     if event.state == ElementState::Pressed
                         && self.screen == Screen::Inventory
@@ -18849,6 +18882,7 @@ impl<'a> Game<'a> {
             left: false,
             right: false,
             cursor: (0.0, 0.0),
+            moonlit_menu_tab: 0,
             cursor_icon: horizon_client::widgets::Cursor::Arrow,
             captured: false,
             os_mouse_captured: false,

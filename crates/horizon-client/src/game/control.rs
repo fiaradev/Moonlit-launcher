@@ -513,6 +513,14 @@ impl Game<'_> {
                     self.mod_key(physical, false, false);
                     self.native_key_event(physical, false, false);
                 }
+                if action != "up"
+                    && action != "repeat"
+                    && physical == KeyCode::KeyK
+                    && matches!(self.screen, Screen::Playing | Screen::MoonlitMenu)
+                {
+                    self.key_pressed(physical)?;
+                    return ok();
+                }
                 // The merchant's focused offer and the recipe book's last
                 // recipe take Enter and Space, as the window's.
                 if action != "up"
@@ -1100,6 +1108,7 @@ impl Game<'_> {
             Screen::BlockEditor => "block-editor",
             Screen::Win => "win",
             Screen::Mod => "mod",
+            Screen::MoonlitMenu => "moonlit-menu",
             Screen::DebugOptions => "debug-options",
         }
     }

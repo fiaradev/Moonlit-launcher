@@ -1,7 +1,7 @@
 [![Sponsor GoyDevv](https://img.shields.io/badge/Sponsor-GoyDevv-%23EA4AAA?style=for-the-badge&logo=githubsponsors&logoColor=white)](https://github.com/sponsors/GoyDevv)
 
 <p align="center">
-  <img src="packaging/android/res/drawable-nodpi/launcher_icon.png" width="128" height="128" alt="Horizon Android Icon" />
+  <img src="packaging/android/res/drawable-nodpi/moonlit_launcher.jpg" width="128" height="128" alt="Moonlit Launcher icon" />
 </p>
 
 # <p align="center">Horizon Android</p>

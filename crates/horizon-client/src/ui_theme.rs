@@ -3947,16 +3947,16 @@ pub struct LauncherThemeConfig {
 impl Default for LauncherThemeConfig {
     fn default() -> Self {
         Self {
-            preset: ThemePreset::EmeraldForest,
+            preset: ThemePreset::ObsidianViolet,
             appearance: ThemeAppearance::Dark,
             background_mode: BackgroundMode::Solid,
-            custom_bg_hex: "#0D1714".into(),
-            custom_surface_hex: "#152620".into(),
-            custom_accent_hex: "#34D399".into(),
+            custom_bg_hex: "#13111C".into(),
+            custom_surface_hex: "#1D192B".into(),
+            custom_accent_hex: "#9A7BFF".into(),
             gradient_direction: GradientDirection::DiagonalDown,
-            gradient_start_hex: "#0F231C".into(),
-            gradient_mid_hex: "#163329".into(),
-            gradient_end_hex: "#0A120F".into(),
+            gradient_start_hex: "#161129".into(),
+            gradient_mid_hex: "#1E1638".into(),
+            gradient_end_hex: "#0E0C16".into(),
             gradient_mid_pos: 0.50,
             use_three_stops: true,
         }
@@ -4626,6 +4626,8 @@ mod tests {
         cfg.sanitize();
         assert_eq!(cfg.custom_bg_hex, "#13111C");
         assert_eq!(cfg.gradient_mid_pos, 0.85);
+        assert_eq!(cfg.preset, ThemePreset::ObsidianViolet);
+        assert_eq!(cfg.resolve().accent, color::hex(0x9A7BFF, 255));
 
         cfg.apply_preset(ThemePreset::DaylightFrost);
         let light = cfg.resolve();

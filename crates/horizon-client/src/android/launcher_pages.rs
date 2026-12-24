@@ -42,12 +42,12 @@ fn my3_border() -> u32 {
     color::with_alpha(horizon_client::ui_theme::active_theme().border, 0.88)
 }
 #[inline]
-fn mc_diamond_accent() -> u32 {
-    color::hex(0x38BDF8, 255)
+fn moonlit_secondary_accent() -> u32 {
+    color::hex(0xC4B5FD, 255)
 }
 #[inline]
-fn mc_diamond_soft() -> u32 {
-    color::hex(0x0E2C3E, 242)
+fn moonlit_secondary_soft() -> u32 {
+    color::hex(0x241A48, 242)
 }
 #[inline]
 fn my3_nav_active() -> u32 {
@@ -83,15 +83,15 @@ fn my3_muted() -> u32 {
 }
 
 fn draw_moonlit_atmosphere(ui: &mut Ui<'_>, w: f32, h: f32) {
-    let blue = color::hex(0x4C8DFF, 255);
-    ui.fill(0.0, 0.0, w, h, color::with_alpha(blue, 0.04));
+    let violet = color::hex(0x9A7BFF, 255);
+    ui.fill(0.0, 0.0, w, h, color::with_alpha(violet, 0.04));
     ui.rounded(
         w * 0.57,
         h * 0.06,
         w * 0.39,
         h * 0.48,
         h * 0.24,
-        color::with_alpha(blue, 0.055),
+        color::with_alpha(violet, 0.055),
     );
     ui.rounded(
         w * 0.66,
@@ -99,7 +99,7 @@ fn draw_moonlit_atmosphere(ui: &mut Ui<'_>, w: f32, h: f32) {
         w * 0.25,
         h * 0.31,
         h * 0.155,
-        color::with_alpha(blue, 0.035),
+        color::with_alpha(violet, 0.035),
     );
     ui.rounded(
         w * 0.23,
@@ -107,19 +107,45 @@ fn draw_moonlit_atmosphere(ui: &mut Ui<'_>, w: f32, h: f32) {
         w * 0.31,
         h * 0.31,
         h * 0.155,
-        color::with_alpha(blue, 0.03),
+        color::with_alpha(violet, 0.03),
     );
+    const STARS: [(f32, f32, f32, f32); 12] = [
+        (0.08, 0.17, 1.4, 0.62),
+        (0.19, 0.39, 1.8, 0.48),
+        (0.31, 0.12, 1.2, 0.56),
+        (0.43, 0.29, 1.6, 0.72),
+        (0.56, 0.10, 1.2, 0.44),
+        (0.68, 0.34, 1.8, 0.58),
+        (0.82, 0.16, 1.4, 0.68),
+        (0.92, 0.43, 1.2, 0.44),
+        (0.13, 0.72, 1.2, 0.42),
+        (0.36, 0.84, 1.6, 0.58),
+        (0.73, 0.76, 1.4, 0.48),
+        (0.89, 0.88, 1.8, 0.64),
+    ];
+    let star_color = color::hex(0xE8E1FF, 255);
+    for (x, y, size, alpha) in STARS {
+        let star_size = size * (w.min(h) / 720.0).clamp(0.75, 1.25);
+        ui.rounded(
+            w * x,
+            h * y,
+            star_size,
+            star_size,
+            star_size * 0.5,
+            color::with_alpha(star_color, alpha),
+        );
+    }
 }
 
 fn draw_moon_mark(ui: &mut Ui<'_>, x: f32, y: f32, size: f32) {
-    let badge = color::hex(0x10213B, 245);
+    let badge = color::hex(0x1E1638, 245);
     ui.rounded(
         x - 3.0,
         y - 3.0,
         size + 6.0,
         size + 6.0,
         (size + 6.0) * 0.5,
-        color::with_alpha(color::hex(0x4C8DFF, 255), 0.12),
+        color::with_alpha(color::hex(0x9A7BFF, 255), 0.16),
     );
     ui.rounded(x, y, size, size, size * 0.5, badge);
     ui.rounded(
@@ -128,7 +154,7 @@ fn draw_moon_mark(ui: &mut Ui<'_>, x: f32, y: f32, size: f32) {
         size * 0.62,
         size * 0.62,
         size * 0.31,
-        color::hex(0xDCEBFF, 255),
+        color::hex(0xE8E1FF, 255),
     );
     ui.rounded(
         x + size * 0.38,
@@ -144,7 +170,7 @@ fn draw_moon_mark(ui: &mut Ui<'_>, x: f32, y: f32, size: f32) {
         size * 0.09,
         size * 0.09,
         size * 0.045,
-        color::hex(0xDCEBFF, 255),
+        color::hex(0xE8E1FF, 255),
     );
 }
 
@@ -1746,7 +1772,7 @@ impl Launcher {
                     content_w,
                     notice_h,
                     8.0,
-                    mc_diamond_soft(),
+                    moonlit_secondary_soft(),
                 );
                 ui.stroke_rounded(
                     content_x,
@@ -1755,7 +1781,7 @@ impl Launcher {
                     notice_h,
                     8.0,
                     2.0,
-                    mc_diamond_accent(),
+                    moonlit_secondary_accent(),
                 );
                 let (disc_r, text_w) = if narrow_play {
                     (
@@ -1785,7 +1811,7 @@ impl Launcher {
                     content_x + 12.0,
                     notice_y + 6.0,
                     text_w,
-                    mc_diamond_accent(),
+                    moonlit_secondary_accent(),
                     "MOONLIT LAUNCHER • YOUR WORLD AWAITS",
                 );
                 ui.text_clipped(
@@ -3139,7 +3165,7 @@ impl Launcher {
                     Face::Medium,
                     11.0,
                     [cx + 3.0, chip_y, chip_w - 6.0, 24.0],
-                    mc_diamond_accent(),
+                    moonlit_secondary_accent(),
                     m_lbl,
                 );
             }
@@ -3964,9 +3990,9 @@ impl Launcher {
             {
                 (Icon::Mods, "MOD", my3_accent())
             } else if entry.name.ends_with(".hshader") {
-                (Icon::Shaders, "SHD", mc_diamond_accent())
+                (Icon::Shaders, "SHD", moonlit_secondary_accent())
             } else if entry.name.ends_with(".zip") {
-                (Icon::Packs, "ZIP", mc_diamond_accent())
+                (Icon::Packs, "ZIP", moonlit_secondary_accent())
             } else {
                 (Icon::FileText, "FILE", my3_muted())
             };
@@ -4309,7 +4335,13 @@ impl Launcher {
                     details.size_bytes,
                     details.modified_label
                 );
-                ui.hint_line(mx + 20.0, my + 44.0, mw - 84.0, &meta_summary, mc_diamond_accent());
+                ui.hint_line(
+                    mx + 20.0,
+                    my + 44.0,
+                    mw - 84.0,
+                    &meta_summary,
+                    moonlit_secondary_accent(),
+                );
                 ui.fill(mx + 18.0, my + 68.0, mw - 36.0, 2.0, my3_border());
 
                 let box_y = my + 78.0;
@@ -4489,7 +4521,7 @@ impl Launcher {
             badge_r[2],
             badge_r[3],
             6.0,
-            mc_diamond_soft(),
+            moonlit_secondary_soft(),
         );
         ui.stroke_rounded(
             badge_r[0],
@@ -4498,9 +4530,15 @@ impl Launcher {
             badge_r[3],
             6.0,
             2.0,
-            mc_diamond_accent(),
+            moonlit_secondary_accent(),
         );
-        ui.centered_fit(Face::SemiBold, 11.5, badge_r, mc_diamond_accent(), &badge_text);
+        ui.centered_fit(
+            Face::SemiBold,
+            11.5,
+            badge_r,
+            moonlit_secondary_accent(),
+            &badge_text,
+        );
 
         // Changelog Content Box
         let box_y = head_y + 56.0;
@@ -4599,7 +4637,7 @@ impl Launcher {
                     12.0,
                     mx + 20.0,
                     status_y - 19.0,
-                    mc_diamond_accent(),
+                    moonlit_secondary_accent(),
                     &prog_lbl,
                 );
             }
@@ -4775,7 +4813,7 @@ impl Launcher {
             12.2,
             mx + 80.0,
             my + 41.0,
-            mc_diamond_accent(),
+            moonlit_secondary_accent(),
             &fitted_meta,
         );
 
@@ -5095,7 +5133,7 @@ impl Launcher {
                 x_off + 10.0,
                 y_pos + 6.0,
                 half_w - 20.0,
-                mc_diamond_accent(),
+                moonlit_secondary_accent(),
                 title,
             );
             let fit_v = ui.fit_text(Face::Medium, 12.0, val, half_w - 20.0);
@@ -6983,7 +7021,7 @@ impl Launcher {
                     if self.login.signed_in {
                         my3_accent()
                     } else {
-                        mc_diamond_accent()
+                        moonlit_secondary_accent()
                     },
                 );
                 ui.avatar_head_2d(content_x + 14.0, cur_y + 15.0, 44.0, &active_name);
