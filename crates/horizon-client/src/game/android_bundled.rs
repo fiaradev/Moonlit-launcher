@@ -972,6 +972,23 @@ fn enchantment_description(ench_id: &str) -> Option<&'static str> {
     }
 }
 
+fn hunger_preview(food: i32, saturation: f32, restore: Option<u32>) -> (f32, f32) {
+    let food = food.clamp(0, 20) as f32;
+    let saturation = if saturation.is_finite() {
+        saturation.clamp(0.0, food)
+    } else {
+        0.0
+    };
+    let projected = (food + restore.unwrap_or(0) as f32).min(20.0);
+    (saturation, projected)
+}
+
+fn durability_percent(damage: u32, max_damage: u32) -> Option<u32> {
+    (max_damage > 0).then(|| {
+        (u64::from(max_damage.saturating_sub(damage)) * 100 / u64::from(max_damage)) as u32
+    })
+}
+
 // ============================================================================
 // Hook Implementations
 // ============================================================================
@@ -1985,27 +2002,47 @@ pub(super) fn native_hud(
         // 2. AppleSkin Saturation & Held Food Restoration HUD
         if m.features.contains("appleskin_hud") && setting_bool(game, &m.id, "saturation_hud", true) {
             if let Some(p) = &game.player {
-                let food = p.health.food.food.max(0);
-                let sat = p.health.food.saturation.max(0.0);
-                let preview = if setting_bool(game, &m.id, "held_food_preview", true) {
+                let restore = if setting_bool(game, &m.id, "held_food_preview", true) {
                     held_item
                         .as_deref()
                         .and_then(estimate_food_values)
-                        .map(|(h, s)| format!("  +{h} Food / +{s:.1} Sat"))
-                        .unwrap_or_default()
+                        .map(|(h, _)| h)
                 } else {
-                    String::new()
+                    None
                 };
-                // Draw compact AppleSkin bar right above the hunger bar on the HUD
-                let bar_text = format!("Hunger {food}/20 • Sat {sat:.1}{preview}");
-                let tw = game.native_text_width(&bar_text) + 10.0;
-                let hx = (screen_w * 0.5 + 10.0).min(screen_w - tw - 4.0);
-                let hy = (screen_h - 49.0).max(20.0);
-                game.native_fill(batch, [hx, hy, tw, 13.0], 0x8014121E);
-                // Golden saturation progress underline
-                let sat_ratio = (sat / 20.0).clamp(0.0, 1.0);
-                game.native_fill(batch, [hx, hy + 11.5, tw * sat_ratio, 1.5], 0xFFFFD54F);
-                game.native_text(batch, &bar_text, [hx + 5.0, hy + 2.5], 0xFFD54F, true);
+                let (saturation, projected_food) =
+                    hunger_preview(p.health.food.food, p.health.food.saturation, restore);
+                let food = p.health.food.food.clamp(0, 20) as f32;
+                let (x_right, y_base) = ((screen_w * 0.5).floor() + 91.0, screen_h - 39.0);
+                for icon in 0..10 {
+                    let x = x_right - icon as f32 * 8.0 - 9.0;
+                    let start = (icon * 2) as f32;
+                    let sat_width = ((saturation - start).clamp(0.0, 2.0) * 4.0).round();
+                    let preview_width = ((projected_food - start).clamp(0.0, 2.0)
+                        - (food - start).clamp(0.0, 2.0))
+                    .max(0.0)
+                        * 4.0;
+                    if sat_width > 0.0 {
+                        batch.fill(
+                            &game.gui.atlas,
+                            x + 0.5,
+                            y_base + 6.0,
+                            sat_width,
+                            2.0,
+                            horizon_client::hud::rgba(255, 213, 79, 255),
+                        );
+                    }
+                    if preview_width > 0.0 {
+                        batch.fill(
+                            &game.gui.atlas,
+                            x + 0.5,
+                            y_base + 3.0,
+                            preview_width,
+                            2.0,
+                            horizon_client::hud::rgba(128, 232, 144, 255),
+                        );
+                    }
+                }
             }
             continue;
         }
@@ -2110,27 +2147,40 @@ pub(super) fn native_hud(
             if !game.native_corner_shown(corner) {
                 continue;
             }
-            let mut pieces = Vec::new();
-            for st in game.armor.iter().flatten() {
-                let short = wr_short(&st.item).replace('_', " ");
-                pieces.push(horizon_client::jar_transpiler::title_case_id(&short));
-            }
-            if setting_bool(game, &m.id, "show_held", true) {
-                if let Some(st) = &held_stack {
-                    let short = wr_short(&st.item).replace('_', " ");
-                    pieces.push(format!(
-                        "Hand: {} x{}",
-                        horizon_client::jar_transpiler::title_case_id(&short),
-                        st.count
-                    ));
-                }
+            let mut pieces: Vec<_> = game.armor.iter().rev().flatten().collect();
+            if setting_bool(game, &m.id, "show_held", true)
+                && let Some(st) = held_stack.as_ref()
+            {
+                pieces.push(st);
             }
             if !pieces.is_empty() {
-                let label = format!("Armor: {}", pieces.join(" | "));
-                let w = game.native_text_width(&label) + 10.0;
-                let (x, y) = corners.place(corner, w, 14.0);
-                game.native_fill(batch, [x, y, w, 14.0], 0x7214121E);
-                game.native_text(batch, &label, [x + 5.0, y + 3.0], 0xB39DDB, true);
+                let show_pct = setting_bool(game, &m.id, "show_pct", true);
+                let width = if show_pct { 58.0 } else { 22.0 };
+                let height = pieces.len() as f32 * 18.0 + 4.0;
+                let (x, y) = corners.place(corner, width, height);
+                game.native_fill(batch, [x, y, width, height], 0x7214121E);
+                for (i, stack) in pieces.into_iter().enumerate() {
+                    let iy = y + 2.0 + i as f32 * 18.0;
+                    game.draw_item(batch, stack, x + 2.0, iy);
+                    if show_pct {
+                        let max_damage = game
+                            .res
+                            .items()
+                            .get(&stack.item)
+                            .map_or(0, |item| item.max_damage);
+                        if let Some(percent) = durability_percent(stack.damage, max_damage) {
+                            let color = if percent <= 25 {
+                                0xFF6B6B
+                            } else if percent <= 50 {
+                                0xFFFFD54F
+                            } else {
+                                0xFFFFFFFF
+                            };
+                            let label = format!("{percent}%");
+                            game.native_text(batch, &label, [x + 22.0, iy + 4.0], color, true);
+                        }
+                    }
+                }
             }
             continue;
         }
@@ -2896,4 +2946,24 @@ pub(super) fn reset() {
     official_minimap::reset();
     official_recipes::set_viewer(None);
     smartf3_native::reset();
+}
+
+#[cfg(test)]
+mod tests {
+    use super::{durability_percent, hunger_preview};
+
+    #[test]
+    fn hunger_preview_clamps_saturation_and_food_restore_to_the_bar() {
+        assert_eq!(hunger_preview(8, 12.0, Some(5)), (8.0, 13.0));
+        assert_eq!(hunger_preview(18, 30.0, Some(8)), (18.0, 20.0));
+        assert_eq!(hunger_preview(-1, f32::NAN, Some(4)), (0.0, 4.0));
+    }
+
+    #[test]
+    fn armor_hud_reports_remaining_durability() {
+        assert_eq!(durability_percent(0, 100), Some(100));
+        assert_eq!(durability_percent(75, 100), Some(25));
+        assert_eq!(durability_percent(120, 100), Some(0));
+        assert_eq!(durability_percent(0, 0), None);
+    }
 }

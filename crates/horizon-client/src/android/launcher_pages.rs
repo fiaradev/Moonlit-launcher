@@ -82,6 +82,72 @@ fn my3_muted() -> u32 {
     horizon_client::ui_theme::active_theme().text_muted
 }
 
+fn draw_moonlit_atmosphere(ui: &mut Ui<'_>, w: f32, h: f32) {
+    let blue = color::hex(0x4C8DFF, 255);
+    ui.fill(0.0, 0.0, w, h, color::with_alpha(blue, 0.04));
+    ui.rounded(
+        w * 0.57,
+        h * 0.06,
+        w * 0.39,
+        h * 0.48,
+        h * 0.24,
+        color::with_alpha(blue, 0.055),
+    );
+    ui.rounded(
+        w * 0.66,
+        h * 0.16,
+        w * 0.25,
+        h * 0.31,
+        h * 0.155,
+        color::with_alpha(blue, 0.035),
+    );
+    ui.rounded(
+        w * 0.23,
+        h * 0.61,
+        w * 0.31,
+        h * 0.31,
+        h * 0.155,
+        color::with_alpha(blue, 0.03),
+    );
+}
+
+fn draw_moon_mark(ui: &mut Ui<'_>, x: f32, y: f32, size: f32) {
+    let badge = color::hex(0x10213B, 245);
+    ui.rounded(
+        x - 3.0,
+        y - 3.0,
+        size + 6.0,
+        size + 6.0,
+        (size + 6.0) * 0.5,
+        color::with_alpha(color::hex(0x4C8DFF, 255), 0.12),
+    );
+    ui.rounded(x, y, size, size, size * 0.5, badge);
+    ui.rounded(
+        x + size * 0.20,
+        y + size * 0.14,
+        size * 0.62,
+        size * 0.62,
+        size * 0.31,
+        color::hex(0xDCEBFF, 255),
+    );
+    ui.rounded(
+        x + size * 0.38,
+        y + size * 0.04,
+        size * 0.62,
+        size * 0.62,
+        size * 0.31,
+        badge,
+    );
+    ui.rounded(
+        x + size * 0.69,
+        y + size * 0.17,
+        size * 0.09,
+        size * 0.09,
+        size * 0.045,
+        color::hex(0xDCEBFF, 255),
+    );
+}
+
 /// Smooth 60fps UI animation state across navigation, pages, accordions, theme previews, progress bars, and modals.
 /// Automatically respects `motion::reduced_motion()` on low-end Android hardware.
 pub(crate) struct AnimState {
@@ -100,6 +166,7 @@ pub(crate) struct AnimState {
     pub modal_anim: f32,
     pub shimmer_phase: f32,
     pub section_expand: [f32; 3],
+    pub content_nav_expanded: bool,
     pub theme_pulse: f32,
     pub intro_start: Option<std::time::Instant>,
     pub intro_elapsed: f32,
@@ -125,6 +192,7 @@ impl Default for AnimState {
             modal_anim: 0.0,
             shimmer_phase: 0.0,
             section_expand: [0.0; 3],
+            content_nav_expanded: false,
             theme_pulse: 1.0,
             intro_start: Some(std::time::Instant::now()),
             intro_elapsed: 0.0,
@@ -292,6 +360,7 @@ pub(super) enum Action {
     Import(horizon_client::content_files::Kind),
     OpenFolder(horizon_client::content_files::Kind),
     ToggleSection(usize),
+    ToggleContentNav,
     ToggleLocal(usize),
     DeleteLocal(usize),
     ConfirmDeleteLocal,
@@ -1288,9 +1357,10 @@ impl Launcher {
         let (w, h) = (ui.w, ui.h);
         let active_th = horizon_client::ui_theme::active_theme();
         ui.draw_theme_background(0.0, 0.0, w, h, &active_th);
+        draw_moonlit_atmosphere(&mut ui, w, h);
 
         // ---- Top Header Bar (brand lockup ... account pill) ----
-        ui.horizon_logo(18.0, 12.0, 28.0);
+        draw_moon_mark(&mut ui, 18.0, 12.0, 28.0);
         let account_name = self
             .login
             .profile
@@ -1331,7 +1401,8 @@ impl Launcher {
         self.targets.push((eq_btn_rect, Action::OpenControlEditor));
 
         let brand_w = (eq_btn_rect[0] - 66.0).max(70.0);
-        ui.text(Face::SemiBold, 16.0, 54.0, 10.0, my3_text(), "Horizon");
+        let brand = ui.fit_text(Face::SemiBold, 14.0, "Moonlit Launcher", brand_w);
+        ui.text(Face::SemiBold, 14.0, 54.0, 10.0, my3_text(), &brand);
         let version_line = format!("Android {}", crate::backend::VERSION);
         let fitted_version = ui.fit_text(Face::Regular, 11.0, &version_line, brand_w);
         ui.text(
@@ -1389,11 +1460,29 @@ impl Launcher {
         ui.m3_tonal_card(6.0, 56.0, sidebar_w - 8.0, rail_h, 10.0, false);
         ui.stroke_rounded(6.0, 56.0, sidebar_w - 8.0, rail_h, 10.0, 2.0, my3_border());
         let nav_start_y = 62.0;
-        let nav_step = ((h - nav_start_y - 12.0) / Page::ALL.len() as f32).clamp(32.0, 48.0);
+        let mut nav_entries: Vec<(Option<Page>, &'static str, Icon)> = vec![
+            (Some(Page::Play), Page::Play.name(), page_icon(Page::Play)),
+            (None, "Content", Icon::Folder),
+        ];
+        if self.anim.content_nav_expanded {
+            for page in [Page::Mods, Page::Packs, Page::Shaders] {
+                let label = if page == Page::Packs {
+                    "Resource Packs"
+                } else {
+                    page.name()
+                };
+                nav_entries.push((Some(page), label, page_icon(page)));
+            }
+        }
+        for page in [Page::Installed, Page::Settings, Page::Skins] {
+            nav_entries.push((Some(page), page.name(), page_icon(page)));
+        }
+        let nav_step = ((h - nav_start_y - 12.0) / nav_entries.len() as f32).clamp(32.0, 48.0);
         let nav_h = (nav_step - 4.0).clamp(28.0, 44.0);
-        let selected_idx = Page::ALL
+        let selected_idx = nav_entries
             .iter()
-            .position(|p| *p == self.catalog.page)
+            .position(|(page, _, _)| *page == Some(self.catalog.page))
+            .or_else(|| nav_entries.iter().position(|(page, _, _)| page.is_none()))
             .unwrap_or(0);
         let target_nav_y = nav_start_y + selected_idx as f32 * nav_step;
         let has_any_modal = self.catalog.project_modal.is_some()
@@ -1447,32 +1536,42 @@ impl Launcher {
             my3_accent(),
         );
 
-        for (i, page) in Page::ALL.iter().enumerate() {
+        for (i, (page, label, icon)) in nav_entries.iter().enumerate() {
             let nx = 10.0;
             let ny = nav_start_y + i as f32 * nav_step;
             let nw = sidebar_w - 20.0;
-            let selected = *page == self.catalog.page;
+            let selected = page.is_some_and(|page| page == self.catalog.page)
+                || (page.is_none()
+                    && !self.anim.content_nav_expanded
+                    && self.catalog.page.is_catalog());
             let ic_col = if selected { my3_accent() } else { my3_muted() };
             let fg = if selected { my3_text() } else { my3_muted() };
-            ui.icon(
-                page_icon(*page),
-                nx + 16.0,
-                ny + (nav_h - 17.0) * 0.5,
-                17.0,
-                ic_col,
-            );
-            let face = if selected { Face::SemiBold } else { Face::Medium };
-            let label = ui.fit_text(face, 13.5, page.name(), nw - 44.0);
-            ui.text(
-                face,
-                13.5,
-                nx + 41.0,
-                ny + (nav_h - 19.0) * 0.5,
-                fg,
-                &label,
-            );
-            self.targets
-                .push(([nx, ny, nw, nav_h], Action::Page(*page)));
+            ui.icon(*icon, nx + 16.0, ny + (nav_h - 17.0) * 0.5, 17.0, ic_col);
+            let face = if selected {
+                Face::SemiBold
+            } else {
+                Face::Medium
+            };
+            let label = ui.fit_text(face, 13.5, label, nw - 48.0);
+            ui.text(face, 13.5, nx + 41.0, ny + (nav_h - 19.0) * 0.5, fg, &label);
+            if page.is_none() {
+                ui.icon(
+                    if self.anim.content_nav_expanded {
+                        Icon::ChevronDown
+                    } else {
+                        Icon::ArrowRight
+                    },
+                    nx + nw - 15.0,
+                    ny + (nav_h - 11.0) * 0.5,
+                    11.0,
+                    ic_col,
+                );
+                self.targets
+                    .push(([nx, ny, nw, nav_h], Action::ToggleContentNav));
+            } else if let Some(page) = page {
+                self.targets
+                    .push(([nx, ny, nw, nav_h], Action::Page(*page)));
+            }
         }
 
         // ---- Main Content Area (responsive padding for narrow portrait, phone & tablet) ----
@@ -1640,12 +1739,32 @@ impl Launcher {
                 let bento_y = notice_y + notice_h + v_gap;
                 let bento_h = (total_avail_h - hero_h - notice_h - v_gap * 2.0).max(94.0);
 
-                // Mandatory Archive & Migration Notice: Horizon Android -> Diamond Launcher + Discord CTA
-                ui.rounded(content_x, notice_y, content_w, notice_h, 8.0, mc_diamond_soft());
-                ui.stroke_rounded(content_x, notice_y, content_w, notice_h, 8.0, 2.0, mc_diamond_accent());
+                // Moonlit welcome message and community link.
+                ui.rounded(
+                    content_x,
+                    notice_y,
+                    content_w,
+                    notice_h,
+                    8.0,
+                    mc_diamond_soft(),
+                );
+                ui.stroke_rounded(
+                    content_x,
+                    notice_y,
+                    content_w,
+                    notice_h,
+                    8.0,
+                    2.0,
+                    mc_diamond_accent(),
+                );
                 let (disc_r, text_w) = if narrow_play {
                     (
-                        [content_x + 12.0, notice_y + 42.0, (content_w - 24.0).max(96.0), 38.0],
+                        [
+                            content_x + 12.0,
+                            notice_y + 42.0,
+                            (content_w - 24.0).max(96.0),
+                            38.0,
+                        ],
                         (content_w - 24.0).max(80.0),
                     )
                 } else {
@@ -1667,7 +1786,7 @@ impl Launcher {
                     notice_y + 6.0,
                     text_w,
                     mc_diamond_accent(),
-                    "ARCHIVING SOON • MOVING TO DIAMOND LAUNCHER",
+                    "MOONLIT LAUNCHER • YOUR WORLD AWAITS",
                 );
                 ui.text_clipped(
                     Face::Regular,
@@ -1676,9 +1795,16 @@ impl Launcher {
                     notice_y + 23.0,
                     text_w,
                     my3_text(),
-                    "Horizon Android will soon be archived and replaced by Diamond Launcher.",
+                    "A calmer home for your worlds, packs, and adventures.",
                 );
-                ui.rounded(disc_r[0], disc_r[1], disc_r[2], disc_r[3], 6.0, my3_accent());
+                ui.rounded(
+                    disc_r[0],
+                    disc_r[1],
+                    disc_r[2],
+                    disc_r[3],
+                    6.0,
+                    my3_accent(),
+                );
                 ui.stroke_rounded(
                     disc_r[0],
                     disc_r[1],
@@ -1699,7 +1825,15 @@ impl Launcher {
 
                 // 1. Obsidian Minecraft Hero Banner Card with crisp 2px pixel frame & Split Button CTA
                 ui.m3_tonal_card(content_x, card_y, content_w, hero_h, 18.0, true);
-                ui.stroke_rounded(content_x, card_y, content_w, hero_h, 18.0, 2.0, my3_border());
+                ui.stroke_rounded(
+                    content_x,
+                    card_y,
+                    content_w,
+                    hero_h,
+                    18.0,
+                    2.0,
+                    my3_border(),
+                );
                 ui.rounded(
                     content_x + 16.0,
                     card_y + 14.0,
@@ -1708,13 +1842,7 @@ impl Launcher {
                     14.0,
                     my3_accent_soft(),
                 );
-                ui.icon(
-                    Icon::HorizonLogo,
-                    content_x + 28.0,
-                    card_y + 26.0,
-                    22.0,
-                    my3_accent(),
-                );
+                draw_moon_mark(&mut ui, content_x + 27.0, card_y + 25.0, 24.0);
 
                 // Primary Play Split Button integrated inside Hero Banner Card (stacked cleanly on narrow portrait)
                 let is_launching = self.launching || self.session_worker.is_some();
@@ -2731,7 +2859,7 @@ impl Launcher {
                 x + 22.0,
                 y + 24.0,
                 my3_text(),
-                "Exit Horizon Android?",
+                "Exit Moonlit Launcher?",
             );
             let bw = (width - 52.0) * 0.5;
             button(
@@ -4350,7 +4478,7 @@ impl Launcher {
             title_x,
             head_y + 1.0,
             my3_text(),
-            "Horizon Android Update",
+            "Moonlit Launcher Update",
         );
         let badge_text = format!("v{}  →  v{}", crate::updater::CURRENT_VERSION, info.version);
         let badge_w = ui.measure(Face::SemiBold, 11.8, &badge_text) + 18.0;
@@ -7719,6 +7847,9 @@ impl Launcher {
             Some(Action::ToggleSection(i)) => {
                 self.catalog.sections[i] = !self.catalog.sections[i];
                 self.catalog.scroll = 0.0;
+            }
+            Some(Action::ToggleContentNav) => {
+                self.anim.content_nav_expanded = !self.anim.content_nav_expanded;
             }
             Some(Action::ToggleLocal(i)) => self.catalog.toggle_local(&self.home, i),
             Some(Action::DeleteLocal(i)) => {
