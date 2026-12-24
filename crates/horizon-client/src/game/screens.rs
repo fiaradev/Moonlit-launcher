@@ -28,6 +28,7 @@ impl Screen {
             | Self::ConfirmLink
             | Self::DialogWarning
             | Self::Mod
+            | Self::MoonlitMenu
             | Self::DebugOptions => true,
             Self::Playing
             | Self::GameModeSwitcher
