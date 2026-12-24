@@ -14,10 +14,13 @@ The workflow does not publish GitHub Releases or send Discord messages.
 
 ## Signing
 
-Dev APKs are signed with the repository's release key (`ANDROID_KEYSTORE_BASE64`
-and its password/alias secrets), so a push builds and uploads an APK with no
-further setup. The `.dev` package is a separate app, and only its public
-certificate enters the APK.
+When configured, dev APKs use the repository's release key
+(`ANDROID_KEYSTORE_BASE64` and its password/alias secrets), or the dedicated
+dev key below. Without either secret, CI generates a temporary debug key and
+still builds the APK. That APK can be installed separately, but a later build
+will have a different key and Android will require uninstalling the old dev
+app before installing the new one. The `.dev` package is separate from the
+normal release, and only a public certificate enters the APK.
 
 A dedicated dev key is optional. When `ANDROID_DEV_KEYSTORE_BASE64` exists it
 takes precedence over the release key. To create one, in PowerShell:
@@ -33,12 +36,11 @@ of this key outside the repository. The password/alias above match the existing
 build configuration (`android` / `androiddebugkey`). Clear the clipboard
 afterwards. Never attach the key to an issue, artifact, release or message.
 
-The workflow fails early only when neither key secret exists. Keeping the same
-key permits in-place updates between CI dev builds; replacing it requires
-reinstalling the dev app. Existing locally signed debug APKs may use a different key as well.
-Back up their test data before uninstalling. Normal release installations are
-unaffected. Do not reset this workflow's run counter: its increasing value is
-used as Android's dev-channel version code.
+Keeping the same key permits in-place updates between CI dev builds; replacing
+it requires reinstalling the dev app. Existing locally signed debug APKs may
+use a different key as well. Back up their test data before uninstalling.
+Normal release installations are unaffected. Do not reset this workflow's run
+counter: its increasing value is used as Android's dev-channel version code.
 
 ## Sharing with testers
 
