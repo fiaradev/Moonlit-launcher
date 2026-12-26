@@ -368,7 +368,11 @@ impl Game<'_> {
                 1.0,
             );
         }
-        self.particles.particle_level = self.settings.particles;
+        self.particles.particle_level = if self.mod_performance_mode() {
+            2
+        } else {
+            self.settings.particles
+        };
         if let Some(e) = eye {
             self.particles.camera = e;
         }

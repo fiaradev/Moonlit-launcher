@@ -45,6 +45,9 @@ interface game {
     }
     /// None on the title screen.
     get-player: func() -> option<player>;
+    /// The local player's current food saturation, from 0 to the food level.
+    /// None when no player is in a world.
+    get-saturation: func() -> option<f32>;
     /// None on the title screen.
     get-clock: func() -> option<clock>;
     /// A block along the player's view.
@@ -432,6 +435,10 @@ interface render {
     /// Distance setting, when on, wins. One far terrain shows at a time: the
     /// first loaded mod's.
     set-far-terrain: func(far-terrain: option<far-terrain>);
+    /// Requests the lightweight rendering preset until the mod changes it.
+    /// The game reduces optional effects and occludes entities hidden by
+    /// terrain; visible player models and their equipment are unchanged.
+    set-performance-mode: func(enabled: bool);
 }
 
 /// What the game calls. Only the hooks `init` asks for are ever called.

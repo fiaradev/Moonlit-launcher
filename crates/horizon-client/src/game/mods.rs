@@ -982,6 +982,7 @@ impl Game<'_> {
             food: p.health.food.food.max(0) as u32,
             dimension: self.dim.id().to_owned(),
         });
+        let saturation = self.player.as_ref().map(|p| p.health.food.saturation);
         let clock = player.is_some().then(|| Clock {
             game_time: self.world.game_time.max(0) as u64,
             day_time: self.world.day_time.max(0) as u64,
@@ -1025,6 +1026,7 @@ impl Game<'_> {
         let (recipes, known_recipes) = self.mod_recipes();
         Snapshot {
             player,
+            saturation,
             clock,
             gui_size: self.gui_size(),
             held: self.mod_held(),

@@ -164,12 +164,12 @@ fn markdown() -> String {
             names(world.imports.keys().collect())
         )
         .unwrap();
-        writeln!(
-            w,
-            "- Exports (what the mod provides): {}",
-            names(world.exports.keys().collect())
-        )
-        .unwrap();
+        let exports = names(world.exports.keys().collect());
+        if exports.is_empty() {
+            writeln!(w, "- Exports (what the mod provides): (none)").unwrap();
+        } else {
+            writeln!(w, "- Exports (what the mod provides): {exports}").unwrap();
+        }
         for item in world.exports.values() {
             if let WorldItem::Interface { id, .. } = item {
                 exported.push(*id);

@@ -49,6 +49,8 @@ fn mods_dir() -> &'static Path {
                 "-p",
                 "beacons",
                 "-p",
+                "moonlit-client-fps",
+                "-p",
                 "horizon-mods-test-guest",
                 "-p",
                 "horizon-mods-test-ui-guest",
@@ -73,6 +75,13 @@ fn mods_dir() -> &'static Path {
             ("predator_missile", example("predator-missile")),
             ("welcome", example("welcome")),
             ("beacons", example("beacons")),
+            (
+                "moonlit_client_fps",
+                std::fs::read_to_string(
+                    root.join("mods/official/moonlit-client-fps/horizon-mod.toml"),
+                )
+                .unwrap(),
+            ),
             ("horizon_mods_test_guest", GUEST_MANIFEST.to_string()),
             ("horizon_mods_test_ui_guest", UI_MANIFEST.to_string()),
         ];
@@ -101,6 +110,7 @@ fn player() -> Snapshot {
             food: 20,
             dimension: "minecraft:overworld".into(),
         }),
+        saturation: Some(6.5),
         clock: Some(Clock {
             game_time: 100,
             day_time: 24000 + 6000,
@@ -138,6 +148,33 @@ fn predator_missile_runs_commands() {
     let blast = commands(&mut mods);
     assert_eq!(blast.len(), 4);
     assert!(blast.iter().all(|l| l.contains("summon tnt")));
+}
+
+#[test]
+fn moonlit_fps_mode_toggles_the_rendering_request() {
+    let mut mods = load("moonlit_client_fps.hmod");
+    assert_eq!(mods.entries()[0].status, Status::Running);
+
+    mods.set_snapshot(player());
+    mods.tick(1);
+    let mode_before = mods.performance_mode();
+
+    mods.ui_select(0, 1, 0);
+    assert_ne!(mods.performance_mode(), mode_before);
+
+    let saturation_enabled = matches!(
+        mods.settings_widgets(0).get(1),
+        Some(horizon_mods::UiWidget::Button(button)) if button.label.ends_with("ON")
+    );
+    if !saturation_enabled {
+        mods.ui_select(0, 2, 0);
+    }
+    mods.tick(2);
+    assert_eq!(mods.hud_shapes().count(), 4);
+
+    mods.ui_select(0, 2, 0);
+    mods.tick(3);
+    assert_eq!(mods.hud_shapes().count(), 0);
 }
 
 #[test]

@@ -10669,9 +10669,10 @@ impl Game<'_> {
         // the round blob would be a second one. The Nether and the End have no sun to cast them.
         let pack_shadows =
             self.dim == Dim::Overworld && self.renderer.as_ref().is_some_and(|r| r.native_shadow());
-        let shadow_sprite = (self.settings.entity_shadows && !pack_shadows)
-            .then(|| self.gui.atlas.sprites.get("misc/shadow").copied())
-            .flatten();
+        let shadow_sprite =
+            (self.settings.entity_shadows && !self.mod_performance_mode() && !pack_shadows)
+                .then(|| self.gui.atlas.sprites.get("misc/shadow").copied())
+                .flatten();
         if let Some(sprite) = shadow_sprite {
             // DimensionType.ambientLight: the_nether 0.1, the_end 0.25.
             let ambient = match self.dim {
@@ -15643,6 +15644,7 @@ impl Game<'_> {
             glint_alpha: self.glint_frame.alpha,
             glint_ticks: self.glint_frame.scroll_ticks(),
             clouds: (!title
+                && !self.mod_performance_mode()
                 && self.dim == Dim::Overworld
                 && horizon_client::clouds::visible(&self.settings.clouds, sky.cloud_color[3]))
             .then(|| self.gui.atlas.sprites.get("horizon/white"))

@@ -5,6 +5,7 @@ Two kinds of mod run in Horizon:
 | Kind | File | What it is | Where it runs |
 |---|---|---|---|
 | **Content mod** | `.hmod` | Data and assets: blocks, items, recipes, loot, tags, models, textures, structures. No code. | Read when the game starts |
+| **Sandboxed client mod** | `.hmod` | A WebAssembly component (`mod.wasm`) plus its manifest; code runs in the mod sandbox. | In the client |
 | **Native mod** | `.hnmod` | A [horizon-mixins](https://github.com/horizon-rust/horizon-mixins) bundle: Rust that changes the game's own source before it is compiled. | In a game the launcher builds for the player ([native-mods.md](native-mods.md)) |
 
 Fabric and NeoForge jars do **not** run as they are: their code calls and patches Minecraft's Java classes, and
@@ -384,11 +385,13 @@ words win. Its owners, key, kind and icon are the registry's, changed by a pull 
 
 ## Horizon's official mods
 
-Horizon's own mods are native. They live in
-[horizon-rust/horizon-mods](https://github.com/horizon-rust/horizon-mods) under `native/<name>/`:
+Horizon's own mods include native mods and sandboxed client mods. Native mods live in
+[horizon-rust/horizon-mods](https://github.com/horizon-rust/horizon-mods) under `native/<name>/`;
+the Moonlit Client FPS mod is built from `mods/official/moonlit-client-fps` in this repository:
 
 | Mod | Folder | Replaces |
 |---|---|---|
+| Moonlit Client FPS | `mods/official/moonlit-client-fps` | FPS display, toggleable saturation HUD and optional lightweight rendering mode |
 | FPS Counter | `native/fps-overlay` | Extras > FPS counter |
 | Keystrokes | `native/keystrokes` | Extras > Keystrokes |
 | Zoom | `native/zoom` | Extras > Zoom |

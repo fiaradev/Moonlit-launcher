@@ -1,0 +1,9 @@
+id = "moonlit_client_fps"
+name = "Moonlit Client FPS"
+version = "1.0.0"
+description = "Shows FPS, an optional AppleSkin-style saturation HUD, and a lightweight mode that reduces optional effects while keeping visible player models and equipment unchanged."
+authors = ["Horizon"]
+api = "0.1"
+side = "client"
+capabilities = ["game-read", "render", "ui", "storage"]
+experimental = ["render", "ui"]

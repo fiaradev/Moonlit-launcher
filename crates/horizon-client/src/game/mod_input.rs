@@ -34,6 +34,9 @@ impl Game<'_> {
     pub(super) fn mod_far_terrain(&self) -> Option<ModFarTerrain> {
         None
     }
+    pub(super) fn mod_performance_mode(&self) -> bool {
+        false
+    }
 }
 
 /// A mod's zoom (`render.set-zoom`), clamped by the runtime.
@@ -208,5 +211,9 @@ impl Game<'_> {
             distance: f.distance,
             reduced: f.reduced,
         })
+    }
+    /// Whether a running client mod requests lightweight rendering.
+    pub(super) fn mod_performance_mode(&self) -> bool {
+        self.mods.mods.performance_mode()
     }
 }

@@ -137,6 +137,8 @@ const STORAGE_WRITE_BUDGET: u64 = 1 << 20;
 #[derive(Clone, Debug, Default)]
 pub struct Snapshot {
     pub player: Option<Player>,
+    /// The local player's food saturation, for `game.get-saturation`.
+    pub saturation: Option<f32>,
     pub clock: Option<Clock>,
     /// The screen in GUI pixels (capability `render`'s `gui-size`).
     pub gui_size: (f32, f32),
@@ -416,6 +418,8 @@ struct State {
     minimap: Option<ModMinimap>,
     /// Capability `render`'s far terrain, when the mod draws one.
     far_terrain: Option<ModFarTerrain>,
+    /// Capability `render`'s lightweight rendering request.
+    performance_mode: bool,
     input: InputState,
     browser: BrowserState,
     /// Capability `storage`'s folder; made on first `set`.
@@ -619,6 +623,7 @@ impl Mods {
             zoom: None,
             minimap: None,
             far_terrain: None,
+            performance_mode: false,
             input: InputState::default(),
             browser: BrowserState::default(),
             data_dir,
@@ -1179,6 +1184,14 @@ impl Mods {
             .iter()
             .find_map(|e| e.run.as_ref()?.store.data().far_terrain)
     }
+    /// Whether a running mod requests lightweight rendering (capability `render`).
+    pub fn performance_mode(&self) -> bool {
+        self.entries.iter().any(|e| {
+            e.run
+                .as_ref()
+                .is_some_and(|run| run.store.data().performance_mode)
+        })
+    }
     fn inputs(&self) -> impl Iterator<Item = &InputState> {
         self.entries
             .iter()
@@ -1402,6 +1415,9 @@ impl mod_log::Host for State {
 impl game::Host for State {
     fn get_player(&mut self) -> Option<Player> {
         self.snapshot.player.clone()
+    }
+    fn get_saturation(&mut self) -> Option<f32> {
+        self.snapshot.saturation
     }
     fn get_clock(&mut self) -> Option<Clock> {
         self.snapshot.clock
@@ -1830,6 +1846,9 @@ impl render::Host for State {
                 .clamp(FAR_TERRAIN_DISTANCE.0, FAR_TERRAIN_DISTANCE.1),
             ..f
         });
+    }
+    fn set_performance_mode(&mut self, enabled: bool) {
+        self.performance_mode = enabled;
     }
     fn frame_stats(&mut self) -> FrameRate {
         let (fps, min, low) = self.snapshot.frame;
